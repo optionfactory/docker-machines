@@ -109,8 +109,18 @@ define check_updates_nginx_stable
 	printf "%b %-25s: current: %-20s latest: %s\n" "$$symbol" "$1" "$2" "$$latest"
 endef
 
+# runs the published image by digest, so the local tags are left alone
+define check_updates_security
+	@digest=$$(docker buildx imagetools inspect $2 --format '{{json .Manifest}}' | jq -r .digest); \
+	if ! pending=$$(docker run --rm --entrypoint sh $(firstword $(subst :, ,$2))@$$digest -c 'apt-get -qq update && apt list --upgradable 2>/dev/null | sed -n "s,/.*,,p"' 2>/dev/null | xargs); then \
+		symbol="\033[1;31m✗\033[0m"; pending="check failed"; \
+	elif [ -n "$$pending" ]; then symbol="\033[1;31m✗\033[0m"; else symbol="\033[1;32m✓\033[0m"; pending="none"; fi; \
+	printf "%b %-25s: pending: %s\n" "$$symbol" "$1" "$$pending"
+endef
+
 check-updates:
 	$(call check_updates_base_image,debian-trixie-slim,optionfactory/debian13:latest,debian:trixie-slim)
+	$(call check_updates_security,debian13-security,optionfactory/debian13:latest)
 	$(call check_updates_nginx_stable,nginx-stable,$(NGINX_REMOVE_SERVER_HEADER_MODULE_VERSION))
 	$(call check_updates_github,sloth,$(SLOTH_VERSION),optionfactory/sloth)
 	$(call check_updates_github,docker-snitch,$(DOCKER_SNITCH_VERSION),optionfactory/docker-heist)
