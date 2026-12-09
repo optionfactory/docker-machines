@@ -1,5 +1,7 @@
 """Boot/integration tests: real entrypoints, readiness log lines, HTTP, running state."""
 
+import base64
+import json
 import os
 import subprocess
 import time
@@ -10,6 +12,7 @@ import pytest
 
 TOMCAT_PORT = 18084
 CINNY_PORT = 18085
+GRAFANA_PORT = 18086
 ENGINE = os.environ.get("CONTAINER_ENGINE", "docker")
 
 
@@ -109,6 +112,24 @@ def test_cinny_serves_the_client_and_falls_back_to_index(boot):
                 last_error = error
                 time.sleep(1)
         pytest.fail(f"cinny never answered: {last_error}\n{logs_of(cid)[-800:]}")
+
+
+def test_grafana_loads_the_bundled_datasources(boot):
+    with boot("debian13-monitoring-grafana", "-p", f"{GRAFANA_PORT}:3000") as cid:
+        request = urllib.request.Request(f"http://localhost:{GRAFANA_PORT}/api/plugins?type=datasource")
+        request.add_header("Authorization", "Basic " + base64.b64encode(b"admin:admin").decode())
+        deadline = time.monotonic() + 60
+        last_error = None
+        while time.monotonic() < deadline:
+            try:
+                with urllib.request.urlopen(request, timeout=2) as response:
+                    plugins = {plugin["id"] for plugin in json.load(response)}
+                assert {"prometheus", "loki", "tempo"} <= plugins, sorted(plugins)
+                return
+            except (urllib.error.URLError, ConnectionError) as error:  # refused or reset while starting
+                last_error = error
+                time.sleep(1)
+        pytest.fail(f"grafana never answered: {last_error}\n{logs_of(cid)[-800:]}")
 
 
 def test_step_ca_inits_and_serves(image):
