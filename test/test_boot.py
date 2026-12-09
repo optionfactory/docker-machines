@@ -13,6 +13,8 @@ import pytest
 TOMCAT_PORT = 18084
 CINNY_PORT = 18085
 GRAFANA_PORT = 18086
+TEMPO_PORT = 18087
+TEMPO_OTLP_PORT = 18088
 ENGINE = os.environ.get("CONTAINER_ENGINE", "docker")
 
 
@@ -130,6 +132,28 @@ def test_grafana_loads_the_bundled_datasources(boot):
                 last_error = error
                 time.sleep(1)
         pytest.fail(f"grafana never answered: {last_error}\n{logs_of(cid)[-800:]}")
+
+
+def test_tempo_stores_a_trace_received_over_otlp(boot):
+    trace_id = "5b8efff798038103d269b633813fc60c"
+    now = time.time_ns()
+    span = {"traceId": trace_id, "spanId": "eee19b7ec3c1b174", "name": "probe", "kind": 1,
+            "startTimeUnixNano": str(now), "endTimeUnixNano": str(now + 1_000_000)}
+    body = json.dumps({"resourceSpans": [{"scopeSpans": [{"spans": [span]}]}]}).encode()
+    with boot("debian13-monitoring-tempo", "-p", f"{TEMPO_PORT}:3200", "-p", f"{TEMPO_OTLP_PORT}:4318") as cid:
+        deadline = time.monotonic() + 60
+        last_error = None
+        while time.monotonic() < deadline:
+            try:
+                send = urllib.request.Request(f"http://localhost:{TEMPO_OTLP_PORT}/v1/traces", data=body, headers={"Content-Type": "application/json"})
+                urllib.request.urlopen(send, timeout=2).close()
+                with urllib.request.urlopen(f"http://localhost:{TEMPO_PORT}/api/traces/{trace_id}", timeout=2) as response:
+                    assert b"probe" in response.read()
+                return
+            except (urllib.error.URLError, ConnectionError) as error:  # not up yet, or trace not queryable yet (404)
+                last_error = error
+                time.sleep(1)
+        pytest.fail(f"tempo never returned the trace: {last_error}\n{logs_of(cid)[-800:]}")
 
 
 def test_step_ca_inits_and_serves(image):

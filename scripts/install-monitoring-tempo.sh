@@ -15,9 +15,12 @@ server:
 distributor:
   receivers:
     otlp:
+      # without an endpoint the receivers listen on localhost only, unreachable from outside the container
       protocols:
         http:
+          endpoint: 0.0.0.0:4318
         grpc:
+          endpoint: 0.0.0.0:4317
 storage:
   trace:
     backend: local
@@ -25,6 +28,16 @@ storage:
       path: /opt/tempo/wal
     local:
       path: /opt/tempo/blocks
+# these modules default to /var/tempo, which the tempo user cannot create
+live_store:
+  shutdown_marker_dir: /opt/tempo/data/live-store/shutdown-marker
+  wal:
+    path: /opt/tempo/data/live-store/wal
+block_builder:
+  wal:
+    path: /opt/tempo/data/block-builder/wal
+backend_scheduler:
+  local_work_path: /opt/tempo/data/backend-scheduler
 EOF
 
 
