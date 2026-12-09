@@ -73,7 +73,7 @@ group "default" {
     "debian13-headscale0",
     "debian13-vaultwarden1",
     "debian13-tuwunel2",
-    "debian13-nginx130-cinny4",
+    "debian13-nginx130-cinny5",
     "debian13-step-ca0",
     "debian13-monitoring-prometheus",
     "debian13-monitoring-alertmanager",
@@ -347,9 +347,9 @@ target "debian13-tuwunel2" {
   EOF
 }
 
-target "debian13-nginx130-cinny4" {
+target "debian13-nginx130-cinny5" {
   attest = ["type=sbom", "type=provenance,mode=max"]
-  tags = tags("debian13-nginx130-cinny4")
+  tags = tags("debian13-nginx130-cinny5")
   contexts = { scripts = "scripts", base = "target:debian13-nginx130", distrib = "deps/cinny" }
   dockerfile-inline = <<-EOF
     ${base("base")}

@@ -331,7 +331,7 @@ expect = "Smallstep CLI/0."
 id = "step-ca0-cli"
 
 [[check]]
-image = "debian13-nginx130-cinny4"
+image = "debian13-nginx130-cinny5"
 command = ["nginx", "-t"]
 expect = "syntax is ok"
-id = "nginx130-cinny4"
+id = "nginx130-cinny5"

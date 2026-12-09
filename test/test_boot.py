@@ -96,7 +96,7 @@ def test_sloth_keeps_running(boot):
 
 
 def test_cinny_serves_the_client_and_falls_back_to_index(boot):
-    with boot("debian13-nginx130-cinny4", "-p", f"{CINNY_PORT}:8080") as cid:
+    with boot("debian13-nginx130-cinny5", "-p", f"{CINNY_PORT}:8080") as cid:
         deadline = time.monotonic() + 30
         last_error = None
         while time.monotonic() < deadline:
