@@ -251,6 +251,11 @@ command = ["ls", "-l", "/journal-webd"]
 expect = "journal-webd"
 
 [[check]]
+image = "debian13-deadspool1"
+command = ["/opt/deadspool/bin/deadspool", "--version"]
+expect = "deadspool 0."
+
+[[check]]
 image = "debian13-medic"
 command = ["tcpdump", "--version"]
 expect = "tcpdump version"

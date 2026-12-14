@@ -46,6 +46,7 @@ group "default" {
     "debian13-medic",
     "debian13-barman2",
     "debian13-journal-webd",
+    "debian13-deadspool1",
     "debian13-etcd3",
     "debian13-caddy2",
     "debian13-mariadb12",
@@ -264,6 +265,20 @@ target "debian13-journal-webd" {
     ${run_debian13("install-journal-webd.sh", true, [])}
 
     ENTRYPOINT ["/journal-webd", "/journal-webd-conf/configuration.json"]
+  EOF
+}
+
+target "debian13-deadspool1" {
+  attest = ["type=sbom", "type=provenance,mode=max"]
+  tags = tags("debian13-deadspool1")
+  contexts = { scripts = "scripts", base = "target:debian13", distrib = "deps/deadspool" }
+  dockerfile-inline = <<-EOF
+    ${base("base")}
+
+    ${run_debian13("install-deadspool.sh", true, [])}
+
+    EXPOSE 1025 8025
+    ENTRYPOINT ["/deadspool"]
   EOF
 }
 

@@ -17,6 +17,7 @@ KEYCLOAK_OPFA_MODULES_VERSION=9.22
 MAVEN3_VERSION=3.10.2
 CADDY2_VERSION=2.11.9
 JOURNAL_WEBD_VERSION=1.3
+DEADSPOOL_VERSION=0.1.0
 ETCD3_VERSION=3.7.4
 export NGINX_MAJOR_VERSION=1.30
 NGINX_REMOVE_SERVER_HEADER_MODULE_VERSION=1.30.9-1
@@ -137,6 +138,7 @@ check-updates:
 	$(call check_updates_apache,maven-3,$(MAVEN3_VERSION),maven/maven-3)
 	$(call check_updates_github,caddy,$(CADDY2_VERSION),caddyserver/caddy)
 	$(call check_updates_github,journal-webd,$(JOURNAL_WEBD_VERSION),optionfactory/journal-webd)
+	$(call check_updates_github,deadspool,$(DEADSPOOL_VERSION),optionfactory/deadspool)
 	$(call check_updates_github,etcd,$(ETCD3_VERSION),etcd-io/etcd)
 	$(call check_updates_github,nginx_remove_serv,$(NGINX_REMOVE_SERVER_HEADER_MODULE_VERSION),optionfactory/nginx-remove-server-header-module)
 	$(call check_updates_github,headscale,$(HEADSCALE_VERSION),juanfont/headscale)
@@ -202,6 +204,7 @@ publish: pull-base verify-docker-backend all-deps
 
 build-optionfactory-sloth: deps-sloth
 build-optionfactory-debian13-journal-webd: deps-journal-webd
+build-optionfactory-debian13-deadspool1: deps-deadspool
 build-optionfactory-debian13-etcd3: deps-etcd3
 build-optionfactory-debian13-mariadb12: deps-docker-snitch
 build-optionfactory-debian13-mysql8: deps-docker-snitch
@@ -239,7 +242,7 @@ build-optionfactory-debian13-step-ca0: deps-step-ca
 # artifact families: deps/<family> holds exactly the artifacts an image needs,
 # wiped and re-downloaded whenever any pinned version in its stamp changes
 
-all-deps: deps-jdk21 deps-jdk25 deps-maven3 deps-sonarqube10 deps-tomcat9 deps-tomcat10 deps-tomcat11 deps-keycloak2 deps-nginx130 deps-caddy2 deps-etcd3 deps-journal-webd deps-prometheus deps-alertmanager deps-grafana deps-cadvisor deps-postgres-exporter deps-nginx-exporter deps-node-exporter deps-tempo deps-sloth deps-docker-snitch deps-headscale deps-vaultwarden deps-tuwunel deps-cinny deps-step-ca
+all-deps: deps-jdk21 deps-jdk25 deps-maven3 deps-sonarqube10 deps-tomcat9 deps-tomcat10 deps-tomcat11 deps-keycloak2 deps-nginx130 deps-caddy2 deps-etcd3 deps-journal-webd deps-deadspool deps-prometheus deps-alertmanager deps-grafana deps-cadvisor deps-postgres-exporter deps-nginx-exporter deps-node-exporter deps-tempo deps-sloth deps-docker-snitch deps-headscale deps-vaultwarden deps-tuwunel deps-cinny deps-step-ca
 
 deps-jdk21: deps/jdk21/.stamp-$(CORRETTO21_VERSION)
 deps-jdk25: deps/jdk25/.stamp-$(CORRETTO25_VERSION)
@@ -253,6 +256,7 @@ deps-nginx130: deps/nginx130/.stamp-$(NGINX_REMOVE_SERVER_HEADER_MODULE_VERSION)
 deps-caddy2: deps/caddy2/.stamp-$(CADDY2_VERSION)
 deps-etcd3: deps/etcd3/.stamp-$(ETCD3_VERSION)
 deps-journal-webd: deps/journal-webd/.stamp-$(JOURNAL_WEBD_VERSION)
+deps-deadspool: deps/deadspool/.stamp-$(DEADSPOOL_VERSION)
 deps-prometheus: deps/prometheus/.stamp-$(PROMETHEUS_VERSION)
 deps-alertmanager: deps/alertmanager/.stamp-$(ALERTMANAGER_VERSION)
 deps-grafana: deps/grafana/.stamp-$(GRAFANA_VERSION)
@@ -342,6 +346,12 @@ deps/journal-webd/.stamp-$(JOURNAL_WEBD_VERSION):
 	$(call irun,rm -rf deps/journal-webd && mkdir -p deps/journal-webd)
 	$(call irun,$(CURL) "https://github.com/optionfactory/journal-webd/releases/download/v$(JOURNAL_WEBD_VERSION)/journal-webd-linux-amd64" -o deps/journal-webd/journal-webd-$(JOURNAL_WEBD_VERSION))
 	$(call irun,chmod +x deps/journal-webd/journal-webd-$(JOURNAL_WEBD_VERSION))
+	$(call irun,touch $@)
+deps/deadspool/.stamp-$(DEADSPOOL_VERSION):
+	$(call task,downloading deadspool $(DEADSPOOL_VERSION))
+	$(call irun,rm -rf deps/deadspool && mkdir -p deps/deadspool)
+	$(call irun,$(CURL) https://github.com/optionfactory/deadspool/releases/download/v$(DEADSPOOL_VERSION)/deadspool-linux-amd64-musl -o deps/deadspool/deadspool-$(DEADSPOOL_VERSION))
+	$(call irun,chmod +x deps/deadspool/deadspool-$(DEADSPOOL_VERSION))
 	$(call irun,touch $@)
 deps/prometheus/.stamp-$(PROMETHEUS_VERSION):
 	$(call task,downloading prometheus $(PROMETHEUS_VERSION))
@@ -462,4 +472,4 @@ cleanup-docker-images: FORCE
 #This implies that all targets depending on this one will always have their recipe run.
 FORCE:
 .PHONY: build publish test check-updates verify-docker-backend pull-base all-deps clean cleanup-docker-images
-.PHONY: deps-jdk21 deps-jdk25 deps-maven3 deps-sonarqube10 deps-tomcat9 deps-tomcat10 deps-tomcat11 deps-keycloak2 deps-nginx130 deps-caddy2 deps-etcd3 deps-journal-webd deps-prometheus deps-alertmanager deps-grafana deps-cadvisor deps-postgres-exporter deps-nginx-exporter deps-node-exporter deps-tempo deps-sloth deps-docker-snitch deps-headscale deps-vaultwarden deps-tuwunel deps-cinny deps-step-ca
+.PHONY: deps-jdk21 deps-jdk25 deps-maven3 deps-sonarqube10 deps-tomcat9 deps-tomcat10 deps-tomcat11 deps-keycloak2 deps-nginx130 deps-caddy2 deps-etcd3 deps-journal-webd deps-deadspool deps-prometheus deps-alertmanager deps-grafana deps-cadvisor deps-postgres-exporter deps-nginx-exporter deps-node-exporter deps-tempo deps-sloth deps-docker-snitch deps-headscale deps-vaultwarden deps-tuwunel deps-cinny deps-step-ca

@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+import smtplib
 import subprocess
 import time
 import urllib.error
@@ -15,6 +16,8 @@ CINNY_PORT = 18085
 GRAFANA_PORT = 18086
 TEMPO_PORT = 18087
 TEMPO_OTLP_PORT = 18088
+DEADSPOOL_SMTP_PORT = 18089
+DEADSPOOL_HTTP_PORT = 18090
 ENGINE = os.environ.get("CONTAINER_ENGINE", "docker")
 
 
@@ -154,6 +157,21 @@ def test_tempo_stores_a_trace_received_over_otlp(boot):
                 last_error = error
                 time.sleep(1)
         pytest.fail(f"tempo never returned the trace: {last_error}\n{logs_of(cid)[-800:]}")
+
+
+def test_deadspool_receives_mail_and_lists_it(boot):
+    with boot("debian13-deadspool1", "-p", f"{DEADSPOOL_SMTP_PORT}:1025", "-p", f"{DEADSPOOL_HTTP_PORT}:8025") as cid:
+        logs = wait_for_log(cid, "HTTP listening", 30)
+        assert "HTTP listening" in logs, logs[-800:]
+        status = wait_for_no_new_privs(cid, 10)
+        assert status.split() == ["NoNewPrivs:", "1"], status
+        with smtplib.SMTP("localhost", DEADSPOOL_SMTP_PORT, timeout=10) as smtp:
+            smtp.sendmail("a@example.com", ["b@example.com"], "Subject: probe\r\n\r\nhello\r\n")
+        with urllib.request.urlopen(f"http://localhost:{DEADSPOOL_HTTP_PORT}/api/messages", timeout=5) as response:
+            page = json.load(response)
+        assert [m["subject"] for m in page["messages"]] == ["probe"], page
+        stored = subprocess.run([ENGINE, "exec", cid, "ls", "/opt/deadspool/data"], capture_output=True, text=True).stdout
+        assert stored.count(".eml") == 1, stored
 
 
 def test_step_ca_inits_and_serves(image):

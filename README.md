@@ -54,6 +54,7 @@ Services run as dedicated non-root users via `setpriv`; init steps (initdb, boot
 | `optionfactory/debian13-jdk{21,25}-builder` | JDK + Maven 3, CI builder image |
 | `optionfactory/debian13-barman2` | [Barman](https://pgbarman.org/) PostgreSQL backup manager |
 | `optionfactory/debian13-journal-webd` | [journal-webd](https://github.com/optionfactory/journal-webd), exposes the systemd journal over HTTP |
+| `optionfactory/debian13-deadspool1` | [deadspool](https://github.com/optionfactory/deadspool) SMTP sink and web viewer: SMTP on `1025`, plain http `8025`, messages kept in `/opt/deadspool/data`; a mounted `/opt/deadspool/conf/config.json` replaces the default one and must set both addresses (`0.0.0.0:1025`, `0.0.0.0:8025`) |
 | `optionfactory/debian13-medic` | network diagnostics toolbox (ping, traceroute, tcpdump, ...) |
 | `optionfactory/sloth` | [sloth](https://github.com/optionfactory/sloth), static binary in a `FROM scratch` image |
 
